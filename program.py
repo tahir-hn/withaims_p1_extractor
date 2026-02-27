@@ -7,20 +7,19 @@ from scripts import qp_file_reader, files_helper, ms_file_reader, q_id_helper as
     ms_db_helper, qp_db_helper
 
 # files_pattern = "./past_exams/*_P*/*"
-files_pattern = "./past_exams/5054_P*/*"
+# files_pattern = "./data/past_exams/2210_P*/*"
 # files_pattern = "./past_exams/4024_P2/*_24w_2*"
-# files_pattern = "./past_exams/2210_P1/*_24w_2*"
+files_pattern = "./data/past_exams/4024_P1/*_24s_1*"
 
 paper_files = glob.glob( files_pattern + "qp.pdf")
 ms_files = glob.glob( files_pattern + "ms.pdf")
 
-# paper_files = ["./past_exams/5070_P4/5070_P4_22s_2_qp.pdf"]
 print("There are {} paper files ".format(len(paper_files)))
 print("There are {} mark scheme files \n".format(len(ms_files)))
 
-# exams_list = files_helper.pair_paper_and_ms_files(paper_files, ms_files)
-# exams_list = sorted(exams_list, key=lambda exam_list: exam_list[0], reverse=True)
-# print("There are {} exams".format(len(exams_list)))
+exams_list = files_helper.pair_paper_and_ms_files(paper_files, ms_files)
+exams_list = sorted(exams_list, key=lambda exam_list: exam_list[0], reverse=True)
+print("There are {} exams".format(len(exams_list)))
 
 
 # db_helper.clear_ms_tables()
@@ -33,12 +32,21 @@ print("There are {} mark scheme files \n".format(len(ms_files)))
 #     ms_db_helper.create_ms_tables()
 #     qp_db_helper.create_db_tables()
 
-def clear_db():
-    db_helper.clear_bbox_table()
-    ms_db_helper.clear_ms_tables()
-    qp_db_helper.clear_qp_tables()
+# def clear_db():
+#     db_helper.clear_bbox_table()
+#     ms_db_helper.clear_ms_tables()
+#     qp_db_helper.clear_qp_tables()
 
-clear_db()
+exam_folder_path="./data/exam_images"
+for exam in exams_list:
+    try:
+        exam_id = q_h.get_exam_id_from_file_name(exam[0])
+        questions_list = db_helper.get_valid_exam_questions(exam_id)
+        ms_file_reader.export_exam_to_images(exam_id,questions_list, exam[1], exam_folder_path)
+        qp_file_reader.export_exam_to_images(exam_id,questions_list, exam[0], exam_folder_path)
+    except Exception as e:
+        print(e)
+        traceback.print_exc()
 
 # for paper_file in paper_files:
 #     try:
@@ -48,11 +56,16 @@ clear_db()
 #         qp_file_reader.save_exam_to_db(paper_info)
 #     except Exception as e:
 #         print(paper_file, e)
-        # traceback.print_exc()
+#         traceback.print_exc()
 
-
-    # ms_exam_info = ms_file_reader.get_exam_mark_scheme_info(exam[1])
-    # ms_file_reader.save_exam_to_db(ms_exam_info)
+#
+# for ms_file in ms_files:
+#     try:
+#         exam_id = q_h.get_exam_id_from_file_name(ms_file)
+#         ms_exam_info = ms_file_reader.get_exam_mark_scheme_info(ms_file)
+#         ms_file_reader.save_exam_to_db(ms_exam_info)
+#     except Exception as e:
+#         print(ms_file, e)
 
 
 

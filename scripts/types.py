@@ -79,12 +79,12 @@ class MSQuestion:
 class MSSubQuestion:
     q_id: str
     marks: int
-    bbox_list: List[BBox]
+    bbox: BBox
 
-    def __init__(self, q_id, marks, bbox_list):
+    def __init__(self, q_id, marks, bbox):
         self.q_id = q_id
         self.marks = marks
-        self.bbox_list = bbox_list
+        self.bbox = bbox
 
 
 class QItemType(IntEnum):

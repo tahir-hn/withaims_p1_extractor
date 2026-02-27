@@ -34,7 +34,7 @@ def validate_unique_ms_items(exams_list, debug = False):
                 if sub_question.q_id in ms_item_ids:
                     duplicate_found = True
                     if debug:
-                        print("{} - {} is a repeat, page {}".format(exam, q_h.to_printable_question_no(sub_question.q_id), sub_question.bbox_list[0].page_no))
+                        print("{} - {} is a repeat, page {}".format(exam, q_h.to_printable_question_no(sub_question.q_id), sub_question.bbox[0].page_no))
                 ms_item_ids.append(sub_question.q_id)
         if duplicate_found:
             print(exam)
@@ -68,8 +68,8 @@ def validate_mark_scheme_question_bboxes(exams_list, debug):
         for question in ms_exam_info.questions_list:
             for sub_question in question.sub_questions:
                 sub_questions_count += 1
-                bboxes_count_list[len(sub_question.bbox_list)] += 1
-                total_bboxes_count += len(sub_question.bbox_list)
+                bboxes_count_list[len(sub_question.bbox)] += 1
+                total_bboxes_count += len(sub_question.bbox)
 
         all_sub_questions_count += sub_questions_count
         for i in range(0, len(all_bboxes_count_list)):

@@ -1,4 +1,5 @@
 import glob
+import os
 import re
 import statistics
 from enum import IntEnum
@@ -12,6 +13,10 @@ import pdfplumber
 from scripts import q_id_helper as q_h, qp_db_helper
 from scripts.types import QPExamInfo, BBox, QItem, QItemType, MSExamInfo, QPQuestion, \
     QPSubQuestion
+
+sub_q_l2_pattern = "[(]([a-p])[)]"
+sub_q_l3_pattern = "[(]([ivx]{1,3})[)]"
+sub_q_l4_pattern = "[(]([a-h])[)]"
 
 
 def get_title_page_info(pdf_obj, paper_info):
@@ -134,18 +139,22 @@ def get_sub_questions_x0(paper_info:QPExamInfo, exam_pages):
     l3_items_x0 = []
     l4_items_x0 = []
     for page in exam_pages:
-        results = page.search("[(][ivx]{1,3}[)]", regex=True, case=True)
+        results = page.search( sub_q_l3_pattern , regex=True, case=True)
         for r in results:
             if r['x0'] < paper_info.margins.x0 + 100:
                 l3_items_x0.append(r['x0'])
 
     l3_x0 = statistics.mode(l3_items_x0) if l3_items_x0 else -1
     for page in exam_pages:
-        results = page.search("[(][a-p][)]", regex=True, case=True)
+        results = page.search(sub_q_l2_pattern, regex=True, case=True)
         for r in results:
             if paper_info.margins.x0 < r['x0'] < ( l3_x0 if l3_x0 > 0 else paper_info.margins.x0 + 100 ):
                 l2_items_x0.append(r['x0'])
-            elif l3_x0 > 0 and l3_x0 < r['x0'] < l3_x0 + 50:
+
+    for page in exam_pages:
+        results = page.search(sub_q_l4_pattern, regex=True, case=True)
+        for r in results:
+            if 0 < l3_x0 < r['x0'] < l3_x0 + 50:
                 l4_items_x0.append(r['x0'])
 
     l2_x0 = statistics.mode(l2_items_x0) if l2_items_x0 else -1
@@ -248,32 +257,31 @@ def extract_sub_questions(paper_info: QPExamInfo, exam_pages):
 
     if l3_x0 > 0 and  l4_x0 > 0 and abs(l4_x0 - l3_x0) > 10:
         for page in exam_pages:
-            results = page.search("[(][a-h][)]", regex=True, case=True)
+            results = page.search(sub_q_l4_pattern, regex=True, case=True)
             for r in results:
-                position = BBox(  r['x0'], r['top'], r['x1'], r['bottom'], page.page_number )
+                position = BBox(r['x0'], r['top'], r['x1'], r['bottom'], page.page_number )
                 if l3_x0 + 10 < r['x0'] and  abs(r['x0'] - l4_x0) < 20:
-                    text = re.search('(.*)([a-h]+)(.*)', r['text']).group(2)
+                    text = re.search(sub_q_l4_pattern, r['text']).group(1)
                     page_item = build_page_item(QItemType.L4_QUESTION, q_h.l2_l4_indices[text],position)
                     q_items.append(page_item)
 
     if l2_x0 > 0 and l3_x0 > 0 and abs(l3_x0 - l2_x0) > 10:
         for page in exam_pages:
-            results = page.search("[(][ivx]{1,3}[)]", regex=True, case=True)
+            results = page.search(sub_q_l3_pattern, regex=True, case=True)
             for r in results:
                 position = BBox( r['x0'], r['top'], r['x1'], r['bottom'], page.page_number )
-                # print(page.page_number, r['x0'], r['text'])
-                if   abs(r['x0'] - l3_x0) < abs(r['x0'] - l2_x0) and abs(r['x0'] - l3_x0) < 50:# and is_well_spaced_text(position, page):
-                    text = re.search('[(]([ivx]{1,3})[)]', r['text']).group(1)
+                if  abs(r['x0'] - l3_x0) < abs(r['x0'] - l2_x0) and abs(r['x0'] - l3_x0) < (50 if 'x' not in r['text'].lower() else 10):# and is_well_spaced_text(position, page):
+                    text = re.search(sub_q_l3_pattern, r['text']).group(1)
                     page_item = build_page_item(QItemType.L3_QUESTION, q_h.l3_indices[text], position)
                     q_items.append(page_item)
 
     if l2_x0 > 0:
         for page in exam_pages:
-            results = page.search("[(][a-p][)]", regex=True, case=True)
+            results = page.search(sub_q_l2_pattern, regex=True, case=True)
             for r in results:
                 position = BBox(  r['x0'], r['top'], r['x1'], r['bottom'], page.page_number )
-                if (l3_x0 < 0 or r['x0'] <  l3_x0 )  and abs(r['x0'] - l2_x0) < 30:# and is_well_spaced_text(position, page):
-                    text = re.search('(.*)([a-p]+)(.*)', r['text']).group(2)
+                if (l3_x0 < 0 or r['x0'] <  l3_x0 )  and abs(r['x0'] - l2_x0) < (30 if 'i' not in r['text'].lower() else 10):# and is_well_spaced_text(position, page):
+                    text = re.search(sub_q_l2_pattern, r['text']).group(1)
                     page_item = build_page_item(QItemType.L2_QUESTION, q_h.l2_l4_indices[text], position)
                     q_items.append(page_item)
 
@@ -282,7 +290,7 @@ def extract_sub_questions(paper_info: QPExamInfo, exam_pages):
 def extract_marks_info(paper_info, exam_pages):
     q_items = []
     for page in exam_pages:
-        results = page.search("\\s\\[[0-9]{1,2}\\]", regex=True, case=True)
+        results = page.search("\\[[0-9]{1,2}\\]", regex=True, case=True)
         for r in results:
             # print(page.page_number, r['text'],r['x0'], r['top'], r['x1'], r['bottom'])
             # if  abs( paper_info.margins.x1 - r['x1']) < 100:
@@ -331,6 +339,7 @@ def merge_and_sort_q_items(main_q_items, sub_q_items, marks_items):
         if 0 < i < len(q_items_s1)-1 and q_items_s1[i].item_type == QItemType.MARKS and q_items_s1[i - 1].item_type == QItemType.MAIN_QUESTION:
             if q_items_s1[i + 1].item_type == QItemType.L4_QUESTION or q_items_s1[i + 1].item_type == QItemType.L3_QUESTION or q_items_s1[i + 1].item_type == QItemType.L2_QUESTION:
                 continue
+
         q_items_s2.append(q_items_s1[i])
 
     q_items_s3 = []
@@ -435,13 +444,19 @@ def build_adv_questions_list(paper_info: QPExamInfo, main_q_list, sub_q_list, ma
                 curr_q_l3 = None
                 curr_q_l4 = None
             case QItemType.L2_QUESTION:
+                if curr_q_no is None:
+                    continue
                 curr_q_l2 = q
                 curr_q_l3 = None
                 curr_q_l4 = None
             case QItemType.L3_QUESTION:
+                if curr_q_l2 is None:
+                    continue
                 curr_q_l3 = q
                 curr_q_l4 = None
             case QItemType.L4_QUESTION:
+                if curr_q_l3 is None:
+                    continue
                 curr_q_l4 = q
             case QItemType.MARKS:
                 q_no = curr_q_no.value if curr_q_no is not None else 0
@@ -469,6 +484,9 @@ def build_adv_questions_list(paper_info: QPExamInfo, main_q_list, sub_q_list, ma
     if curr_question is not None:
         questions.append(curr_question)
 
+    # for q in questions:
+    #     for sq in q.sub_questions:
+    #         print( q_h.to_printable_question_no( sq.q_id), sq.marks, sq.bbox_list[0].page_no)
     for q in questions:
         marks = 0
         for item in q.sub_questions:
@@ -514,3 +532,44 @@ def save_exam_to_db(paper_info: QPExamInfo):
         qp_db_helper.add_qp_question(question.q_no, exam_id_info.exam_id, question.maximum_marks, question.total_marks)
         for sub_q in question.sub_questions:
             qp_db_helper.add_qp_sub_question( sub_q.q_id, question.q_no, exam_id_info.exam_id, sub_q.marks, sub_q.bbox_list)
+
+
+def export_exam_to_images(exam_id, questions_list, qp_filepath, exams_folder_path):
+    exam_folder_path = os.path.join(exams_folder_path, exam_id)
+    qp_exam_info = qp_db_helper.get_qp_exam_info(exam_id)
+
+    if qp_exam_info is None:
+        return False
+
+    if len(questions_list) == 0:
+        return False
+
+    export_qp_questions_list = []
+    for q_no in questions_list:
+        question_objs = [x for x in qp_exam_info.questions_list if x.q_no == q_no]
+        if len(question_objs) == 0:
+            return False
+        export_qp_questions_list.append(question_objs[0])
+
+    with pdfplumber.open(qp_filepath) as pdf_obj:
+        for question_objs in export_qp_questions_list:
+            for sub_q in question_objs.sub_questions:
+                # print( question_objs.q_no, sub_q.q_id, sub_q.bbox_list)
+                save_qp_sub_q_to_image(pdf_obj, question_objs.q_no, sub_q.q_id, exam_folder_path, sub_q.bbox_list)
+
+    return True
+
+
+def save_qp_sub_q_to_image(pdf_obj, q_no, q_id, exam_folder_path, bboxes:list[BBox]):
+    question_folder_path = os.path.join(exam_folder_path, str(q_no))
+    os.makedirs(question_folder_path, exist_ok=True)
+
+    bboxes = sorted(bboxes, key=lambda bbox: bbox.x0 + (bbox.page_no*1000))
+    for i in range(0, len(bboxes)):
+        pdf_pages = [p for p in pdf_obj.pages if p.page_number == bboxes[i].page_no]
+        pdf_page = pdf_pages[0]
+        filepath = os.path.join(question_folder_path, q_id + "_" + str(i) + "_qp.png")
+
+        portion_to_save = pdf_page.within_bbox([bboxes[i].x0, bboxes[i].top, bboxes[i].x1, bboxes[i].bottom])
+        im = portion_to_save.to_image(antialias=True, resolution=200)
+        im.save(filepath)

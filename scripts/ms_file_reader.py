@@ -1,11 +1,13 @@
+import os
 from operator import attrgetter
 
 import pdfplumber
 import re
 
-from scripts import q_id_helper as q_h, ms_db_helper as db_h
+from scripts import q_id_helper as q_h, ms_db_helper as db_h, ms_db_helper
 from scripts.q_id_helper import MSQuestionIdStatus
 from scripts.types import BBox, MSExamInfo, MSQuestion, MSSubQuestion
+
 
 
 def is_empty_row(row):
@@ -58,12 +60,12 @@ def get_x0_for_row(table_row):
 
 def add_row_to_ms_item(ms_item, marks, bbox):
     # ms_item = MSItem(ms_item.q_id, ms_item.marks + marks, ms_item.page_no, ms_item.bbox)
-    p_bbox = ms_item.bbox_list[0]
+    p_bbox = ms_item.bbox
     if p_bbox.page_no == bbox.page_no: # On Same Page
         n_bbox = BBox( p_bbox.x0, p_bbox.top, p_bbox.x1, max(p_bbox.bottom, bbox.bottom), p_bbox.page_no)
-        return MSSubQuestion(ms_item.q_id, ms_item.marks + marks, [n_bbox])
-    else:
-        ms_item.bbox_list.append(bbox)
+        return MSSubQuestion(ms_item.q_id, ms_item.marks + marks, n_bbox)
+    # else:
+    #     ms_item.bbox.append(bbox)
     return ms_item
 
 def read_marks_value(marks_str, row):
@@ -139,11 +141,10 @@ def get_mark_scheme_table_info(page_number, table, table_text):
             if q_id_status == MSQuestionIdStatus.RESUMABLE and question_no == prev_q_id:
                 previous_item = ms_items[-1]
                 previous_item.marks += marks
-                prev_bbox = previous_item.bbox_list.pop()
-                new_bbox = BBox(bbox.x0,bbox.top,bbox.x1,prev_bbox.bottom,bbox.page_no)
-                previous_item.bbox_list.append(new_bbox)
+                new_bbox = BBox(bbox.x0,bbox.top,bbox.x1,previous_item.bbox.bottom,bbox.page_no)
+                previous_item.bbox.append(new_bbox)
             else:
-                ms_items.append(MSSubQuestion(question_no, marks, [bbox]))
+                ms_items.append(MSSubQuestion(question_no, marks, bbox))
             prev_row_x0 = row_x0
     return ms_items
 
@@ -242,5 +243,43 @@ def save_exam_to_db(ms_info: MSExamInfo):
     for question in ms_info.questions_list:
         db_h.add_ms_exam_question(question.q_no, exam_id_info.exam_id, question.total_marks)
         for ms_item in question.sub_questions:
-            db_h.add_ms_item( ms_item.q_id, question.q_no, exam_id_info.exam_id, ms_item.marks, ms_item.bbox_list[0])
+            db_h.add_ms_item(ms_item.q_id, question.q_no, exam_id_info.exam_id, ms_item.marks, ms_item.bbox[0])
 
+
+def export_exam_to_images(exam_id, questions_list, ms_filepath, exams_folder_path):
+    exam_folder_path = os.path.join(exams_folder_path, exam_id)
+    ms_exam_info = ms_db_helper.get_ms_exam_info(exam_id)
+
+    if ms_exam_info is None:
+        return False
+
+    if len(questions_list) == 0:
+        return False
+
+    export_ms_questions_list = []
+    for q_no in questions_list:
+        ms_q_no = [x for x in ms_exam_info.questions_list if x.q_no == q_no]
+        if len(ms_q_no) == 0:
+            return False
+        export_ms_questions_list.append(ms_q_no[0])
+
+    with pdfplumber.open(ms_filepath) as pdf_obj:
+        for ms_q_no in export_ms_questions_list:
+            for ms_item in ms_q_no.sub_questions:
+                # print( ms_q_no.q_no, ms_item.q_id, ms_item.bbox)
+                save_ms_item_to_image(pdf_obj, ms_q_no.q_no, ms_item.q_id, exam_folder_path, ms_item.bbox)
+
+    return True
+
+
+def save_ms_item_to_image(pdf_obj, q_no, q_id, exam_folder_path, bbox:BBox):
+    pdf_pages = [p for p in pdf_obj.pages if p.page_number == bbox.page_no]
+    pdf_page = pdf_pages[0]
+
+    question_folder_path = os.path.join(exam_folder_path, str(q_no))
+    os.makedirs(question_folder_path, exist_ok=True)
+    filepath = os.path.join(question_folder_path, q_id + "_ms.png")
+
+    portion_to_save = pdf_page.within_bbox([bbox.x0, bbox.top, bbox.x1, bbox.bottom])
+    im = portion_to_save.to_image(antialias=True, resolution=200)
+    im.save(filepath)

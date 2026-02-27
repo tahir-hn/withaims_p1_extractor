@@ -96,7 +96,7 @@ def delete_ms_exam(exam_id):
     conn.execute(query)
     conn.commit()
 
-    delete_bbox_by_exam_id(exam_id)
+    delete_bbox_by_exam_id(exam_id, True)
 
 
 def add_ms_exam(exam_id_info : ExamIdInfo, maximum_marks, total_marks):
@@ -167,15 +167,15 @@ def get_ms_exam_info(exam_id):
         ms_exam_info.questions_list.append(ms_question)
 
     table = db.Table(ms_item_table_name, db.MetaData(), autoload_with=conn)
-    query = (select(column(ms_item_clm_q_id), column(ms_item_clm_q_no), column(ms_item_clm_marks)).
+    query = (select( column(ms_item_clm_id), column(ms_item_clm_q_id), column(ms_item_clm_q_no), column(ms_item_clm_marks)).
              where(table.columns[ms_item_clm_exam_id] == exam_id))
     result = conn.execute(query).fetchall()
     for row in result:
-        ms_item_id = row[0]
-        q_no = row[1]
-        marks = row[2]
+        ms_item_id = row[1]
+        q_no = row[2]
+        marks = row[3]
 
-        bbox = get_ms_item_bbox(exam_id, ms_item_id)
+        bbox = get_ms_item_bbox(exam_id, row[0])
         ms_item = MSSubQuestion(ms_item_id, marks, bbox)
         ms_item_question =  [q for q in ms_exam_info.questions_list if q.q_no == q_no]
         if not ms_item_question:

@@ -3,7 +3,7 @@ from math import floor
 import sqlalchemy as db
 from sqlalchemy import text, Column, column, delete, select
 
-from scripts.db_helper import add_bbox, get_qp_item_bbox_list
+from scripts.db_helper import add_bbox, get_qp_item_bbox_list, delete_bbox_by_exam_id
 from scripts.q_id_helper import ExamIdInfo
 from scripts.types import MSSubQuestion, MSQuestion, MSExamInfo, BBox, QPExamInfo, QPQuestion, QPSubQuestion
 
@@ -115,6 +115,8 @@ def delete_qp_exam(exam_id):
     conn.execute(query)
     conn.commit()
 
+    delete_bbox_by_exam_id(exam_id, False)
+
 
 def add_qp_exam(exam_info: QPExamInfo, exam_id_info:ExamIdInfo):
     conn = get_db_connection()
@@ -210,14 +212,14 @@ def get_qp_exam_info(exam_id):
         qp_exam_info.questions_list.append(qp_question)
 
     table = db.Table(qp_sub_q_table_name, db.MetaData(), autoload_with=conn)
-    query = select(column(qp_sub_q_clm_q_id), column(qp_sub_q_clm_q_no), column(qp_sub_q_clm_marks)).where(table.columns[qp_sub_q_clm_exam_id] == exam_id)
+    query = select(column(qp_sub_q_clm_id), column(qp_sub_q_clm_q_id), column(qp_sub_q_clm_q_no), column(qp_sub_q_clm_marks)).where(table.columns[qp_sub_q_clm_exam_id] == exam_id)
     result = conn.execute(query).fetchall()
     for row in result:
-        qp_sub_q_id = row[0]
-        q_no = row[1]
-        marks = row[2]
+        qp_sub_q_id = row[1]
+        q_no = row[2]
+        marks = row[3]
 
-        bbox_list = get_qp_item_bbox_list(exam_id, qp_sub_q_id)
+        bbox_list = get_qp_item_bbox_list(exam_id, row[0])
         ms_item = QPSubQuestion(qp_sub_q_id, marks, bbox_list)
         qp_sub_q_question = [q for q in qp_exam_info.questions_list if q.q_no == q_no]
         if not qp_sub_q_question:
@@ -225,3 +227,4 @@ def get_qp_exam_info(exam_id):
 
         qp_sub_q_question[0].sub_questions.append(ms_item)
     return qp_exam_info
+

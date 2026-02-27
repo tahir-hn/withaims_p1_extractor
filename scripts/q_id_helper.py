@@ -26,13 +26,13 @@ class ExamIdInfo(NamedTuple):
     variant: int
 
 def get_exam_id_info_from_exam(exam_id):
-    return ExamIdInfo(exam_id, exam_id[0:4], int(exam_id[4]), int(exam_id[6:8]), int(exam_id[8]), int( exam_id[5]))
+    return ExamIdInfo(exam_id, exam_id[0:4], int(exam_id[4]), int(exam_id[5:7]), int(exam_id[7]), int( exam_id[8]))
 
 
 def get_exam_id_from_file_name(file_name):
     regexMatch = re.search('([0-9]+)_P([0-9])_([0-9]+)(s|w)_([0-9]).*',file_name)
     if regexMatch is not None:
-        exam_id = regexMatch.group(1) + regexMatch.group(2) + regexMatch.group(5) + regexMatch.group(3) + ("1" if regexMatch.group(4) == "s" else "2")
+        exam_id = regexMatch.group(1) + regexMatch.group(2) + regexMatch.group(3) + ("1" if regexMatch.group(4) == "s" else "2") + regexMatch.group(5)
         return exam_id
     return None
 
