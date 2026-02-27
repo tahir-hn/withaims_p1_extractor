@@ -1,4 +1,5 @@
 pip3 install pdfplumber
-pip install SQLAlchemy
+pip3 install SQLAlchemy
+pip3 install flask
 
 

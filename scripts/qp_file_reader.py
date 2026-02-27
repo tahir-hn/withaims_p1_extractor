@@ -362,8 +362,21 @@ def calculate_sub_q_bbox_list(paper_info: QPExamInfo, curr_q_l1:QItem, curr_q_l2
 
     bbox_start = None
     if q_l2 > 0 and q_l3 > 0 and q_l4 > 0:
-        bbox_start = curr_q_l1 if q_l2 == q_l3 == q_l4 == 1 else curr_q_l4
+        if q_l2 == q_l3 == q_l4 == 1:
+            bbox_start = curr_q_l1
+        elif q_l3 == q_l4 == 1:
+            bbox_start = curr_q_l2
+        elif q_l4 == 1:
+            bbox_start = curr_q_l3
+        else:
+            bbox_start = curr_q_l4
     elif q_l2 > 0 and q_l3 > 0:
+        if q_l2 == q_l3 == 1:
+            bbox_start = curr_q_l1
+        elif q_l3 == 1:
+            bbox_start = curr_q_l2
+        else:
+            bbox_start = curr_q_l3
         bbox_start = curr_q_l1 if q_l2 == q_l3 == 1 else curr_q_l3
     elif q_l2 > 0:
         bbox_start = curr_q_l1 if q_l2 == 1 else curr_q_l2
@@ -378,11 +391,11 @@ def calculate_sub_q_bbox_list(paper_info: QPExamInfo, curr_q_l1:QItem, curr_q_l2
     bbox_list = []
     for i in range(bbox_start.bbox.page_no, bbox_end.bbox.page_no + 1):
         if i == bbox_start.bbox.page_no == bbox_end.bbox.page_no:
-            bbox_list.append(BBox( bbox_start.bbox.x0, bbox_start.bbox.top, bbox_end.bbox.x1, bbox_end.bbox.bottom, bbox_start.bbox.page_no))
+            bbox_list.append(BBox( bbox_start.bbox.x0, bbox_start.bbox.top, paper_info.margins.x1, bbox_end.bbox.bottom, bbox_start.bbox.page_no))
         elif i == bbox_start.bbox.page_no:
             bbox_list.append(BBox( bbox_start.bbox.x0, bbox_start.bbox.top, paper_info.margins.x1, paper_info.margins.bottom, bbox_start.bbox.page_no))
         elif i == bbox_end.bbox.page_no:
-            bbox_list.append(BBox( paper_info.margins.x0, paper_info.margins.top, bbox_end.bbox.x1, bbox_end.bbox.bottom, bbox_end.bbox.page_no))
+            bbox_list.append(BBox( paper_info.margins.x0, paper_info.margins.top, paper_info.margins.x1, bbox_end.bbox.bottom, bbox_end.bbox.page_no))
         else:
             bbox_list.append(BBox( paper_info.margins.x0, paper_info.margins.top,  paper_info.margins.x1, paper_info.margins.bottom, i))
     return bbox_list
@@ -486,7 +499,9 @@ def build_adv_questions_list(paper_info: QPExamInfo, main_q_list, sub_q_list, ma
 
     # for q in questions:
     #     for sq in q.sub_questions:
-    #         print( q_h.to_printable_question_no( sq.q_id), sq.marks, sq.bbox_list[0].page_no)
+    #         # print( q_h.to_printable_question_no( sq.q_id), sq.marks, sq.bbox_list[0].page_no)
+    #         for bbox in sq.bbox_list:
+    #             print( q_h.to_printable_question_no( sq.q_id), bbox)
     for q in questions:
         marks = 0
         for item in q.sub_questions:
@@ -534,8 +549,7 @@ def save_exam_to_db(paper_info: QPExamInfo):
             qp_db_helper.add_qp_sub_question( sub_q.q_id, question.q_no, exam_id_info.exam_id, sub_q.marks, sub_q.bbox_list)
 
 
-def export_exam_to_images(exam_id, questions_list, qp_filepath, exams_folder_path):
-    exam_folder_path = os.path.join(exams_folder_path, exam_id)
+def export_exam_to_images(exam_id, questions_list, qp_filepath, exam_folder_path):
     qp_exam_info = qp_db_helper.get_qp_exam_info(exam_id)
 
     if qp_exam_info is None:
@@ -564,12 +578,54 @@ def save_qp_sub_q_to_image(pdf_obj, q_no, q_id, exam_folder_path, bboxes:list[BB
     question_folder_path = os.path.join(exam_folder_path, str(q_no))
     os.makedirs(question_folder_path, exist_ok=True)
 
+    parts = q_id.split("_")
+    is_first_part = len(parts) == 4 and int(parts[1]) < 2 and int(parts[2]) < 2 and int(parts[3]) < 2
     bboxes = sorted(bboxes, key=lambda bbox: bbox.x0 + (bbox.page_no*1000))
     for i in range(0, len(bboxes)):
         pdf_pages = [p for p in pdf_obj.pages if p.page_number == bboxes[i].page_no]
         pdf_page = pdf_pages[0]
         filepath = os.path.join(question_folder_path, q_id + "_" + str(i) + "_qp.png")
 
-        portion_to_save = pdf_page.within_bbox([bboxes[i].x0, bboxes[i].top, bboxes[i].x1, bboxes[i].bottom])
-        im = portion_to_save.to_image(antialias=True, resolution=200)
+        if i==0 and is_first_part:
+            bboxes[i].x0 += 15
+
+        portion_to_save = pdf_page.within_bbox([bboxes[i].x0, bboxes[i].top - 5, bboxes[i].x1 + 5, bboxes[i].bottom +5])
+        im = portion_to_save.to_image(antialias=True, resolution=1080)
         im.save(filepath)
+
+
+def extract_exam_questions_text(exam_id, questions_list, qp_filepath, exam_folder_path):
+    qp_exam_info = qp_db_helper.get_qp_exam_info(exam_id)
+
+    if qp_exam_info is None:
+        return None
+
+    if len(questions_list) == 0:
+        return None
+
+    export_qp_questions_list = []
+    for q_no in questions_list:
+        question = [x for x in qp_exam_info.questions_list if x.q_no == q_no]
+        if len(question) == 0:
+            return None
+        export_qp_questions_list.append(question[0])
+
+    result = []
+    with pdfplumber.open(qp_filepath) as pdf_obj:
+        for question in export_qp_questions_list:
+            result.append(extract_question_text(pdf_obj, question, exam_id))
+
+    return result
+
+
+def extract_question_text(pdf_obj, question:QPQuestion, exam_id):
+    result=[]
+    for sub_q in question.sub_questions:
+        bboxes = sorted(sub_q.bbox_list, key=lambda bbox: bbox.x0 + (bbox.page_no*1000))
+        for bbox in bboxes:
+            pdf_pages = [p for p in pdf_obj.pages if p.page_number == bbox.page_no]
+            pdf_page = pdf_pages[0]
+            cropped_page = pdf_page.within_bbox([bbox.x0, bbox.top - 5, bbox.x1 + 5, bbox.bottom +5])
+            bbox_text = cropped_page.extract_text()
+            result.append(bbox_text)
+    return exam_id, question.q_no, '\n'.join(result)

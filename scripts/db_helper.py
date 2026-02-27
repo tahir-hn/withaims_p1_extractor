@@ -21,6 +21,8 @@ valid_eq_clm_exam_id = 'exam_id'
 valid_eq_clm_q_no = 'q_no'
 
 
+
+
 def get_db_engine():
     return db.create_engine("sqlite:///withaims_p1_database.sqlite")
 
@@ -54,6 +56,8 @@ def create_valid_questions_table():
                                  db.Column(valid_eq_clm_q_no, db.Integer, primary_key=True))
 
     metadata.create_all(engine)
+
+
 
 def clear_bbox_table():
     conn = get_db_connection()

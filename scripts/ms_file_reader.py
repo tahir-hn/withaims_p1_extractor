@@ -246,8 +246,7 @@ def save_exam_to_db(ms_info: MSExamInfo):
             db_h.add_ms_item(ms_item.q_id, question.q_no, exam_id_info.exam_id, ms_item.marks, ms_item.bbox[0])
 
 
-def export_exam_to_images(exam_id, questions_list, ms_filepath, exams_folder_path):
-    exam_folder_path = os.path.join(exams_folder_path, exam_id)
+def export_exam_to_images(exam_id, questions_list, ms_filepath, exam_folder_path):
     ms_exam_info = ms_db_helper.get_ms_exam_info(exam_id)
 
     if ms_exam_info is None:
@@ -281,5 +280,5 @@ def save_ms_item_to_image(pdf_obj, q_no, q_id, exam_folder_path, bbox:BBox):
     filepath = os.path.join(question_folder_path, q_id + "_ms.png")
 
     portion_to_save = pdf_page.within_bbox([bbox.x0, bbox.top, bbox.x1, bbox.bottom])
-    im = portion_to_save.to_image(antialias=True, resolution=200)
+    im = portion_to_save.to_image(antialias=True, resolution=1080)
     im.save(filepath)

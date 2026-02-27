@@ -1,12 +1,19 @@
 from enum import IntEnum
 from typing import NamedTuple, List
 
-class BBox(NamedTuple):
+class BBox:
     x0: float
     top: float
     x1: float
     bottom: float
     page_no : int
+
+    def __init__(self, x0, top, x1, bottom, page_no):
+        self.x0 = x0
+        self.top = top
+        self.x1 = x1
+        self.bottom = bottom
+        self.page_no = page_no
 
 class MSExamInfo:
     exam_id : str
