@@ -3,12 +3,14 @@ import os
 import re
 import statistics
 from enum import IntEnum
+from math import trunc
 from operator import attrgetter
 from turtledemo.penrose import start
 from typing import NamedTuple, List
 
 import math
 import pdfplumber
+from sqlalchemy import case
 
 from scripts import q_id_helper as q_h, qp_db_helper
 from scripts.types import QPExamInfo, BBox, QItem, QItemType, MSExamInfo, QPQuestion, \
@@ -253,7 +255,7 @@ def build_questions_list_by_mode_position(q_no_index, question_nos_list, head_it
 def extract_sub_questions(paper_info: QPExamInfo, exam_pages):
     l2_x0, l3_x0, l4_x0 = get_sub_questions_x0(paper_info, exam_pages)
     q_items = []
-    # print(paper_info.margins.x0, l2_x0, l3_x0, l4_x0)
+    print(paper_info.margins.x0, l2_x0, l3_x0, l4_x0)
 
     if l3_x0 > 0 and  l4_x0 > 0 and abs(l4_x0 - l3_x0) > 10:
         for page in exam_pages:
@@ -352,7 +354,18 @@ def merge_and_sort_q_items(main_q_items, sub_q_items, marks_items):
         if i < len(q_items_s2)-1 and q_items_s2[i].item_type == QItemType.TOTAL_MARKS and q_items_s2[i + 1].item_type != QItemType.MAIN_QUESTION:
             keep_skipping = True
 
-    return q_items_s3
+    q_items_s4 = []
+    expecting_new_l4_item = False
+    for item  in q_items_s3:
+        if item.item_type == QItemType.L4_QUESTION and expecting_new_l4_item and  item.value != 1:
+            continue
+        if item.item_type == QItemType.L3_QUESTION:
+            expecting_new_l4_item = True
+        else:
+            expecting_new_l4_item = False
+        q_items_s4.append(item)
+
+    return q_items_s4
 
 def calculate_sub_q_bbox_list(paper_info: QPExamInfo, curr_q_l1:QItem, curr_q_l2:QItem, curr_q_l3:QItem, curr_q_l4:QItem, curr_marks:QItem):
     q_l1 = curr_q_l1.value if curr_q_l1 is not None else 0
@@ -438,9 +451,9 @@ def build_questions_list(paper_info: QPExamInfo, main_q_list):
 
 def build_adv_questions_list(paper_info: QPExamInfo, main_q_list, sub_q_list, marks_list):
     all_items = merge_and_sort_q_items(main_q_list, sub_q_list, marks_list)
-    # item_types = ["", "  - {}", "  -- {}", "  --- {}", "  ---- {}", "  --------- [{}]", "  ----------- [Total: {}]" ]
-    # for item in all_items:
-    #     print(item.bbox.page_no, item_types[item.item_type].format(item.value) )
+    item_types = ["", "  - {}", "  -- {}", "  --- {}", "  ---- {}", "  --------- [{}]", "  ----------- [Total: {}]" ]
+    for item in all_items:
+        print(item.bbox.page_no, item_types[item.item_type].format(item.value) )
     questions = []
     curr_question = None
     prev_question = None

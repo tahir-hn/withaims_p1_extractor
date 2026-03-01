@@ -140,9 +140,10 @@ def get_mark_scheme_table_info(page_number, table, table_text):
 
             if q_id_status == MSQuestionIdStatus.RESUMABLE and question_no == prev_q_id:
                 previous_item = ms_items[-1]
+                p_bbox = previous_item.bbox
                 previous_item.marks += marks
-                new_bbox = BBox(bbox.x0,bbox.top,bbox.x1,previous_item.bbox.bottom,bbox.page_no)
-                previous_item.bbox.append(new_bbox)
+                new_bbox = BBox(p_bbox.x0,p_bbox.top,p_bbox.x1, bbox.bottom,p_bbox.page_no)
+                previous_item.bbox = new_bbox
             else:
                 ms_items.append(MSSubQuestion(question_no, marks, bbox))
             prev_row_x0 = row_x0
@@ -243,7 +244,7 @@ def save_exam_to_db(ms_info: MSExamInfo):
     for question in ms_info.questions_list:
         db_h.add_ms_exam_question(question.q_no, exam_id_info.exam_id, question.total_marks)
         for ms_item in question.sub_questions:
-            db_h.add_ms_item(ms_item.q_id, question.q_no, exam_id_info.exam_id, ms_item.marks, ms_item.bbox[0])
+            db_h.add_ms_item(ms_item.q_id, question.q_no, exam_id_info.exam_id, ms_item.marks, ms_item.bbox)
 
 
 def export_exam_to_images(exam_id, questions_list, ms_filepath, exam_folder_path):

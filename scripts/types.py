@@ -15,6 +15,9 @@ class BBox:
         self.bottom = bottom
         self.page_no = page_no
 
+    def __repr__(self):
+        return f'BBOX{self.x0}, {self.top}, {self.x1}, {self.bottom}, {self.page_no}'
+
 class MSExamInfo:
     exam_id : str
     maximum_marks: int
@@ -39,6 +42,7 @@ class QPExamInfo:
     page_width : float
     page_height : float
     q1_page_no: int
+    q1_x0: int
     margins : BBox
     questions_list: List[QPQuestion]
 
