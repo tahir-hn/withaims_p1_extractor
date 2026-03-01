@@ -16,9 +16,9 @@ from scripts import q_id_helper as q_h, qp_db_helper
 from scripts.types import QPExamInfo, BBox, QItem, QItemType, MSExamInfo, QPQuestion, \
     QPSubQuestion
 
-sub_q_l2_pattern = "[(]([a-p])[)]"
-sub_q_l3_pattern = "[(]([ivx]{1,3})[)]"
-sub_q_l4_pattern = "[(]([a-h])[)]"
+sub_q_l2_pattern = r'(^|\s)[(]([a-p])[)](\s|$)'
+sub_q_l3_pattern = r'(^|\s)[(]([ivx]{1,3})[)](\s|$)' # r'*(?<!\S)[(]([ivx]{1,3})[)](?!\S)'
+sub_q_l4_pattern = r'(^|\s)[(]([a-h])[)](\s|$)'
 
 
 def get_title_page_info(pdf_obj, paper_info):
@@ -255,7 +255,7 @@ def build_questions_list_by_mode_position(q_no_index, question_nos_list, head_it
 def extract_sub_questions(paper_info: QPExamInfo, exam_pages):
     l2_x0, l3_x0, l4_x0 = get_sub_questions_x0(paper_info, exam_pages)
     q_items = []
-    print(paper_info.margins.x0, l2_x0, l3_x0, l4_x0)
+    # print(paper_info.margins.x0, l2_x0, l3_x0, l4_x0)
 
     if l3_x0 > 0 and  l4_x0 > 0 and abs(l4_x0 - l3_x0) > 10:
         for page in exam_pages:
@@ -263,17 +263,17 @@ def extract_sub_questions(paper_info: QPExamInfo, exam_pages):
             for r in results:
                 position = BBox(r['x0'], r['top'], r['x1'], r['bottom'], page.page_number )
                 if l3_x0 + 10 < r['x0'] and  abs(r['x0'] - l4_x0) < 20:
-                    text = re.search(sub_q_l4_pattern, r['text']).group(1)
+                    text = re.search(sub_q_l4_pattern, r['text']).group(2)
                     page_item = build_page_item(QItemType.L4_QUESTION, q_h.l2_l4_indices[text],position)
                     q_items.append(page_item)
 
-    if l2_x0 > 0 and l3_x0 > 0 and abs(l3_x0 - l2_x0) > 10:
+    if 0 < l2_x0 < l3_x0 and l3_x0 > 0:
         for page in exam_pages:
             results = page.search(sub_q_l3_pattern, regex=True, case=True)
             for r in results:
                 position = BBox( r['x0'], r['top'], r['x1'], r['bottom'], page.page_number )
-                if  abs(r['x0'] - l3_x0) < abs(r['x0'] - l2_x0) and abs(r['x0'] - l3_x0) < (50 if 'x' not in r['text'].lower() else 10):# and is_well_spaced_text(position, page):
-                    text = re.search(sub_q_l3_pattern, r['text']).group(1)
+                if  abs(r['x0'] - l3_x0) < (50 if 'x' not in r['text'].lower() else 10):# and is_well_spaced_text(position, page):
+                    text = re.search(sub_q_l3_pattern, r['text']).group(2)
                     page_item = build_page_item(QItemType.L3_QUESTION, q_h.l3_indices[text], position)
                     q_items.append(page_item)
 
@@ -283,7 +283,7 @@ def extract_sub_questions(paper_info: QPExamInfo, exam_pages):
             for r in results:
                 position = BBox(  r['x0'], r['top'], r['x1'], r['bottom'], page.page_number )
                 if (l3_x0 < 0 or r['x0'] <  l3_x0 )  and abs(r['x0'] - l2_x0) < (30 if 'i' not in r['text'].lower() else 10):# and is_well_spaced_text(position, page):
-                    text = re.search(sub_q_l2_pattern, r['text']).group(1)
+                    text = re.search(sub_q_l2_pattern, r['text']).group(2)
                     page_item = build_page_item(QItemType.L2_QUESTION, q_h.l2_l4_indices[text], position)
                     q_items.append(page_item)
 
@@ -357,12 +357,12 @@ def merge_and_sort_q_items(main_q_items, sub_q_items, marks_items):
     q_items_s4 = []
     expecting_new_l4_item = False
     for item  in q_items_s3:
-        if item.item_type == QItemType.L4_QUESTION and expecting_new_l4_item and  item.value != 1:
-            continue
-        if item.item_type == QItemType.L3_QUESTION:
-            expecting_new_l4_item = True
-        else:
-            expecting_new_l4_item = False
+        match item.item_type:
+            case QItemType.L3_QUESTION:
+                expecting_new_l4_item = True
+            case QItemType.L4_QUESTION:
+                if  expecting_new_l4_item and  item.value != 1:
+                    continue
         q_items_s4.append(item)
 
     return q_items_s4
@@ -451,9 +451,9 @@ def build_questions_list(paper_info: QPExamInfo, main_q_list):
 
 def build_adv_questions_list(paper_info: QPExamInfo, main_q_list, sub_q_list, marks_list):
     all_items = merge_and_sort_q_items(main_q_list, sub_q_list, marks_list)
-    item_types = ["", "  - {}", "  -- {}", "  --- {}", "  ---- {}", "  --------- [{}]", "  ----------- [Total: {}]" ]
-    for item in all_items:
-        print(item.bbox.page_no, item_types[item.item_type].format(item.value) )
+    # item_types = ["", "  - {}", "  -- {}", "  --- {}", "  ---- {}", "  --------- [{}]", "  ----------- [Total: {}]" ]
+    # for item in all_items:
+    #     print(item.bbox.page_no, item_types[item.item_type].format(item.value) , "\t", item.bbox.x0, item.bbox.top)
     questions = []
     curr_question = None
     prev_question = None
@@ -534,6 +534,7 @@ def get_exam_paper_info(filepath, ms_info:MSExamInfo):
 
         exam_pages = remove_irrelevant_pages(pdf_obj.pages, paper_info)
         main_q_list =  extract_main_questions(paper_info, exam_pages, question_nos_list)
+
 
         questions_list = None
         if paper_info.marks_listed:
