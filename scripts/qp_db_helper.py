@@ -21,6 +21,10 @@ qp_exam_clm_duration_minutes = 'duration_minutes'
 qp_exam_clm_marks_listed = 'marks_listed'
 qp_exam_clm_page_width = 'page_width'
 qp_exam_clm_page_height = 'page_height'
+qp_exam_clm_margin_x0 = 'margin_x0'
+qp_exam_clm_margin_top = 'margin_top'
+qp_exam_clm_margin_x1 = 'margin_x1'
+qp_exam_clm_margin_bottom = 'margin_bottom'
 
 qp_questions_table_name = "qp_questions"
 qp_question_clm_q_no = "q_no"
@@ -62,7 +66,11 @@ def create_db_tables():
                              db.Column(qp_exam_clm_duration_minutes, db.Integer, nullable=False),
                              db.Column(qp_exam_clm_marks_listed, db.Boolean, nullable=False),
                              db.Column(qp_exam_clm_page_width, db.Float, nullable=False),
-                             db.Column(qp_exam_clm_page_height, db.Float, nullable=False))
+                             db.Column(qp_exam_clm_page_height, db.Float, nullable=False),
+                             db.Column(qp_exam_clm_margin_x0, db.Float, nullable=False),
+                             db.Column(qp_exam_clm_margin_top, db.Float, nullable=False),
+                             db.Column(qp_exam_clm_margin_x1, db.Float, nullable=False),
+                             db.Column(qp_exam_clm_margin_bottom, db.Float, nullable=False))
 
     qp_questions_table = db.Table(qp_questions_table_name, metadata,
                                   db.Column(qp_question_clm_q_no, db.Integer, primary_key=True),
@@ -79,6 +87,7 @@ def create_db_tables():
                               db.Column(qp_sub_q_clm_marks, db.Integer, nullable=0))
 
     metadata.create_all(engine)
+    print("yes")
 
 
 def clear_qp_tables():
@@ -133,7 +142,11 @@ def add_qp_exam(exam_info: QPExamInfo, exam_id_info:ExamIdInfo):
               qp_exam_clm_duration_minutes: exam_info.duration_minutes,
               qp_exam_clm_marks_listed: exam_info.marks_listed,
               qp_exam_clm_page_width: exam_info.page_width,
-              qp_exam_clm_page_height: exam_info.page_height}
+              qp_exam_clm_page_height: exam_info.page_height,
+              qp_exam_clm_margin_x0: exam_info.margins.x0,
+              qp_exam_clm_margin_top: exam_info.margins.top,
+              qp_exam_clm_margin_x1: exam_info.margins.x1,
+              qp_exam_clm_margin_bottom: exam_info.margins.bottom}
 
     query = db.insert(table).values(**values)
     conn.execute(query)
@@ -181,7 +194,7 @@ def get_qp_exam_info(exam_id):
     tbl = db.Table(qp_exam_table_name, db.MetaData(), autoload_with=conn)
     query = (select(column(qp_exam_clm_exam_id), column(qp_exam_clm_max_marks), column(qp_exam_clm_total_marks),
                     column(qp_exam_clm_duration_hours), column(qp_exam_clm_duration_minutes), column(qp_exam_clm_marks_listed),
-                   column(qp_exam_clm_page_width), column(qp_exam_clm_page_height)).
+                   column(qp_exam_clm_page_width), column(qp_exam_clm_page_height), column(qp_exam_clm_margin_x0), column(qp_exam_clm_margin_top), column(qp_exam_clm_margin_x1), column(qp_exam_clm_margin_bottom)).
     where(tbl.columns[qp_exam_clm_exam_id] == exam_id))
 
     result = conn.execute(query).fetchall()
@@ -197,6 +210,7 @@ def get_qp_exam_info(exam_id):
     qp_exam_info.marks_listed = row[5]
     qp_exam_info.page_width = row[6]
     qp_exam_info.page_height = row[7]
+    qp_exam_info.margins = BBox(row[8], row[9], row[10], row[11], 0)
     qp_exam_info.questions_list = []
 
     table = db.Table(qp_questions_table_name, db.MetaData(), autoload_with=conn)

@@ -11,7 +11,6 @@ from scripts import qp_file_reader, files_helper, ms_file_reader, q_id_helper as
 
 
 def export_exam_images(exams_list):
-    global exam_id, questions_list
     exams_folder_path = "./data/exam_images"
     for exam in exams_list:
         try:

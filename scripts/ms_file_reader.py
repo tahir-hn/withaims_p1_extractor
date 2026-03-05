@@ -253,18 +253,18 @@ def export_exam_to_images(exam_id, questions_list, ms_filepath, exam_folder_path
     if ms_exam_info is None:
         return False
 
-    if len(questions_list) == 0:
-        return False
-
-    export_ms_questions_list = []
-    for q_no in questions_list:
-        ms_q_no = [x for x in ms_exam_info.questions_list if x.q_no == q_no]
-        if len(ms_q_no) == 0:
-            return False
-        export_ms_questions_list.append(ms_q_no[0])
+    # if len(questions_list) == 0:
+    #     return False
+    #
+    # export_ms_questions_list = []
+    # for q_no in questions_list:
+    #     ms_q_no = [x for x in ms_exam_info.questions_list if x.q_no == q_no]
+    #     if len(ms_q_no) == 0:
+    #         return False
+    #     export_ms_questions_list.append(ms_q_no[0])
 
     with pdfplumber.open(ms_filepath) as pdf_obj:
-        for ms_q_no in export_ms_questions_list:
+        for ms_q_no in ms_exam_info.questions_list:
             for ms_item in ms_q_no.sub_questions:
                 # print( ms_q_no.q_no, ms_item.q_id, ms_item.bbox)
                 save_ms_item_to_image(pdf_obj, ms_q_no.q_no, ms_item.q_id, exam_folder_path, ms_item.bbox)

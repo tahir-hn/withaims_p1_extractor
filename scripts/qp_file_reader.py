@@ -65,9 +65,6 @@ def find_qno_in_next_page(pdf_obj, first_question_no_str, idx, q_x0, prev_r_x0):
                 return r['chars'][0]
     return None
 
-
-
-
 def get_content_page_info(pdf_obj, first_question_no_str, paper_info: QPExamInfo):
     # 1. Get Special Character Position
     special_char_info = None
@@ -103,7 +100,7 @@ def get_content_page_info(pdf_obj, first_question_no_str, paper_info: QPExamInfo
     if q1_info is None:
         raise Exception("Could Not Locate First Question")
 
-    paper_info.margins = BBox(q1_info['x0'], q1_info['top'], page_width - q1_info['x0'], special_char_info['top'], 0)
+    paper_info.margins = BBox(special_char_info['x0']-8, q1_info['top'], page_width - (special_char_info['x0']-8), special_char_info['top'], 0)
     paper_info.q1_page_no = q1_info['page_number']
     return paper_info
 
@@ -163,8 +160,6 @@ def get_sub_questions_x0(paper_info:QPExamInfo, exam_pages):
     l4_x0 = statistics.mode(l4_items_x0) if l4_items_x0 else -1
     return l2_x0, l3_x0, l4_x0
 
-
-
 def extract_main_questions(paper_info: QPExamInfo, exam_pages, question_nos_list):
     q_items_x0 = get_main_questions_x0(paper_info, exam_pages, question_nos_list)
     q_no_instances = {}
@@ -200,7 +195,6 @@ def extract_main_questions(paper_info: QPExamInfo, exam_pages, question_nos_list
     # if len(questions_list) != len(question_nos_list):
     #     raise Exception('Question number item not equal to question number list')
     return questions_list
-
 
 def build_questions_list_by_mode_position(q_no_index, question_nos_list, head_item, sparse_array_index, sparse_array, q_items_x0):
     q_items_list = []
@@ -249,7 +243,6 @@ def build_questions_list_by_mode_position(q_no_index, question_nos_list, head_it
             return valid_results[best_result]
         else:
             return [head_item]
-
 
 def extract_sub_questions(paper_info: QPExamInfo, exam_pages):
     l2_x0, l3_x0, l4_x0 = get_sub_questions_x0(paper_info, exam_pages)
@@ -586,26 +579,26 @@ def export_exam_to_images(exam_id, questions_list, qp_filepath, exam_folder_path
     if qp_exam_info is None:
         return False
 
-    if len(questions_list) == 0:
-        return False
+    # if len(questions_list) == 0:
+    #     return False
 
-    export_qp_questions_list = []
-    for q_no in questions_list:
-        question_objs = [x for x in qp_exam_info.questions_list if x.q_no == q_no]
-        if len(question_objs) == 0:
-            return False
-        export_qp_questions_list.append(question_objs[0])
+    # export_qp_questions_list = []
+    # for q_no in questions_list:
+    #     question_objs = [x for x in qp_exam_info.questions_list if x.q_no == q_no]
+    #     if len(question_objs) == 0:
+    #         return False
+    #     export_qp_questions_list.append(question_objs[0])
 
     with pdfplumber.open(qp_filepath) as pdf_obj:
-        for question_objs in export_qp_questions_list:
+        for question_objs in qp_exam_info.questions_list:
             for sub_q in question_objs.sub_questions:
                 # print( question_objs.q_no, sub_q.q_id, sub_q.bbox_list)
-                save_qp_sub_q_to_image(pdf_obj, question_objs.q_no, sub_q.q_id, exam_folder_path, sub_q.bbox_list)
+                save_qp_sub_q_to_image(pdf_obj,  question_objs.q_no, sub_q.q_id, exam_folder_path, sub_q.bbox_list, qp_exam_info.margins)
 
     return True
 
 
-def save_qp_sub_q_to_image(pdf_obj, q_no, q_id, exam_folder_path, bboxes:list[BBox]):
+def save_qp_sub_q_to_image(pdf_obj, q_no, q_id, exam_folder_path, bboxes:list[BBox], margins:BBox):
     question_folder_path = os.path.join(exam_folder_path, str(q_no))
     os.makedirs(question_folder_path, exist_ok=True)
 
@@ -617,13 +610,19 @@ def save_qp_sub_q_to_image(pdf_obj, q_no, q_id, exam_folder_path, bboxes:list[BB
         pdf_page = pdf_pages[0]
         filepath = os.path.join(question_folder_path, q_id + "_" + str(i) + "_qp.png")
 
-        if i==0 and is_first_part:
-            bboxes[i].x0 += 15
+        # if i==0 and is_first_part:
+        #     bboxes[i].x0 += 15
 
-        portion_to_save = pdf_page.within_bbox([bboxes[i].x0, bboxes[i].top - 5, bboxes[i].x1 + 5, bboxes[i].bottom +5])
+        # if i==0 and is_first_part:
+        #     im.draw_rect(bbox_or_obj, fill={color}, stroke={color}, stroke_width=1)
+        # bboxes[i].x0 = margins.x0
+
+        portion_to_save = pdf_page.within_bbox([margins.x0, bboxes[i].top-7, margins.x1, bboxes[i].bottom+7])
         im = portion_to_save.to_image(antialias=True, resolution=1080)
+        if i==0 and is_first_part:
+            new_x0 = bboxes[i].x0
+            im.draw_rect([new_x0, bboxes[i].top, new_x0+15 , bboxes[i].top +15], fill=(255,255,255), stroke=(255,255,255))
         im.save(filepath)
-
 
 def extract_exam_questions_text(exam_id, questions_list, qp_filepath, exam_folder_path):
     qp_exam_info = qp_db_helper.get_qp_exam_info(exam_id)
