@@ -38,7 +38,7 @@ qp_sub_q_clm_marks = "marks"
 
 
 def get_db_engine():
-    return db.create_engine("sqlite:///withaims_p1_database.sqlite")
+    return db.create_engine("sqlite:///exam_info_extractor_database.sqlite")
 
 
 def get_db_connection():

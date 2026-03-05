@@ -21,10 +21,8 @@ valid_eq_clm_exam_id = 'exam_id'
 valid_eq_clm_q_no = 'q_no'
 
 
-
-
 def get_db_engine():
-    return db.create_engine("sqlite:///withaims_p1_database.sqlite")
+    return db.create_engine("sqlite:///exam_info_extractor_database.sqlite")
 
 def get_db_connection():
     return get_db_engine().connect()

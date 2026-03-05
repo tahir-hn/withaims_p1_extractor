@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/withaims_p1_extractor.iml" filepath="$PROJECT_DIR$/withaims_p1_extractor.iml" />
+      <module fileurl="file://$PROJECT_DIR$/exam_info_extractor.iml" filepath="$PROJECT_DIR$/exam_info_extractor.iml" />
     </modules>
   </component>
 </project>

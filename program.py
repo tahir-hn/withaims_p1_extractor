@@ -12,7 +12,7 @@ from scripts import qp_file_reader, files_helper, ms_file_reader, q_id_helper as
     ms_db_helper, qp_db_helper, category_db_helper
 
 # files_pattern = "./past_exams/*_P*/*"
-files_pattern = "./data/past_exams/2210_P2/*"
+files_pattern = "./data/past_exams/4024_P*/*"
 # files_pattern = "./data/past_exams/4024_P1/*_24*_*"
 # files_pattern = "./data/past_exams/5054_P4/*_25s_1_"
 
@@ -28,6 +28,6 @@ exams_list = sorted(exams_list, key=lambda exam_list: exam_list[0], reverse=True
 print("There are {} exams".format(len(exams_list)))
 
 # paper_files.remove("./data/past_exams/5054_P2/5054_P2_17w_1_qp.pdf")
-paper_files.remove("./data/past_exams/2210_P2/2210_P2_25s_2_qp.pdf")
+# paper_files = ["./data/past_exams/4024_P2/4024_P2_21w_2_qp.pdf"]
 util.utils.extract_paper_info(paper_files)
 

@@ -18,6 +18,63 @@ class BBox:
     def __repr__(self):
         return f'BBOX{self.x0}, {self.top}, {self.x1}, {self.bottom}, {self.page_no}'
 
+
+
+class MSSubQuestion:
+    q_id: str
+    marks: int
+    bbox: BBox
+
+    def __init__(self, q_id, marks, bbox):
+        self.q_id = q_id
+        self.marks = marks
+        self.bbox = bbox
+
+
+
+class QPSubQuestion:
+    q_id: str
+    marks: int
+    bbox_list: List[BBox]
+
+    def __init__(self, q_id, marks, bbox_list):
+        self.q_id = q_id
+        self.marks = marks
+        self.bbox_list = bbox_list
+
+    def __repr__(self):
+        return f'QPSubQuestion: {self.q_id}, {self.marks}, {self.bbox_list}'
+
+class QPQuestion:
+    q_no: int
+    maximum_marks: int
+    total_marks: int
+    sub_questions: List[QPSubQuestion]
+
+    def __init__(self, q_no):
+        self.q_no = q_no
+        self.maximum_marks = 0
+        self.total_marks = 0
+        self.sub_questions = []
+
+
+class MSQuestion:
+    q_no: int
+    total_marks: int
+    sub_questions: List[MSSubQuestion]
+
+    def __init__(self, q_no):
+        self.q_no = q_no
+        self.total_marks = 0
+        self.sub_questions = []
+
+    def get_sub_question(self, q_id):
+        for sub_q in self.sub_questions:
+            if sub_q.q_id == q_id:
+                return sub_q
+        return None
+
+
 class MSExamInfo:
     exam_id : str
     maximum_marks: int
@@ -48,54 +105,6 @@ class QPExamInfo:
 
     def __init__(self, exam_id):
         self.exam_id = exam_id
-
-class QPQuestion:
-    q_no: int
-    maximum_marks: int
-    total_marks: int
-    sub_questions: List[QPSubQuestion]
-
-    def __init__(self, q_no):
-        self.q_no = q_no
-        self.maximum_marks = 0
-        self.total_marks = 0
-        self.sub_questions = []
-
-class QPSubQuestion:
-    q_id: str
-    marks: int
-    bbox_list: List[BBox]
-
-    def __init__(self, q_id, marks, bbox_list):
-        self.q_id = q_id
-        self.marks = marks
-        self.bbox_list = bbox_list
-
-class MSQuestion:
-    q_no: int
-    total_marks: int
-    sub_questions: List[MSSubQuestion]
-
-    def __init__(self, q_no):
-        self.q_no = q_no
-        self.total_marks = 0
-        self.sub_questions = []
-
-    def get_sub_question(self, q_id):
-        for sub_q in self.sub_questions:
-            if sub_q.q_id == q_id:
-                return sub_q
-        return None
-
-class MSSubQuestion:
-    q_id: str
-    marks: int
-    bbox: BBox
-
-    def __init__(self, q_id, marks, bbox):
-        self.q_id = q_id
-        self.marks = marks
-        self.bbox = bbox
 
 
 class QItemType(IntEnum):

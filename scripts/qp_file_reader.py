@@ -225,18 +225,17 @@ def build_questions_list_by_mode_position(q_no_index, question_nos_list, head_it
             x0_avg = statistics.mean([abs(x.bbox.x0-q_items_x0) for x in result])
             results_x0s_avg.append(  x0_avg)
         if len(results_lists) > 0 :
-            valid_list_size = len(question_nos_list) - q_no_index +1
+            full_list_size = len(question_nos_list) - q_no_index +1
             valid_results = []
             valid_results_x0s = []
             results_found = False
 
-            while len(valid_results) == 0 and valid_list_size > 0:
+            while len(valid_results) == 0 and full_list_size > 0:
                 for i in range(0, len(results_lists)):
-                    if len(results_lists[i]) == valid_list_size:
+                    if len(results_lists[i]) >= full_list_size - 1:
                         valid_results.append(results_lists[i])
                         valid_results_x0s.append(results_x0s_avg[i])
-                valid_list_size -= 1
-
+                full_list_size -= 1
 
             min_val = min(valid_results_x0s)
             best_result = valid_results_x0s.index(min_val)
@@ -323,6 +322,7 @@ def merge_and_sort_q_items(main_q_items, sub_q_items, marks_items):
 
     q_items.sort(key=lambda x: x.v_index)
 
+
     for i in range(1, len(q_items)):
         item = q_items[i]
         p_item = q_items[i-1]
@@ -336,12 +336,12 @@ def merge_and_sort_q_items(main_q_items, sub_q_items, marks_items):
             continue
         q_items_s1.append(q_items[i])
 
+
     q_items_s2 = []
     for i  in range(0, len(q_items_s1)):
         if 0 < i < len(q_items_s1)-1 and q_items_s1[i].item_type == QItemType.MARKS and q_items_s1[i - 1].item_type == QItemType.MAIN_QUESTION:
             if q_items_s1[i + 1].item_type == QItemType.L4_QUESTION or q_items_s1[i + 1].item_type == QItemType.L3_QUESTION or q_items_s1[i + 1].item_type == QItemType.L2_QUESTION:
                 continue
-
         q_items_s2.append(q_items_s1[i])
 
     q_items_s3 = []
@@ -354,6 +354,7 @@ def merge_and_sort_q_items(main_q_items, sub_q_items, marks_items):
         if i < len(q_items_s2)-1 and q_items_s2[i].item_type == QItemType.TOTAL_MARKS and q_items_s2[i + 1].item_type != QItemType.MAIN_QUESTION:
             keep_skipping = True
 
+
     q_items_s4 = []
     expecting_new_l4_item = False
     for item  in q_items_s3:
@@ -361,9 +362,17 @@ def merge_and_sort_q_items(main_q_items, sub_q_items, marks_items):
             case QItemType.L3_QUESTION:
                 expecting_new_l4_item = True
             case QItemType.L4_QUESTION:
-                if  expecting_new_l4_item and  item.value != 1:
-                    continue
+                if expecting_new_l4_item:
+                        if item.value != 1:
+                            continue
+                        else:
+                            expecting_new_l4_item = False
         q_items_s4.append(item)
+
+    # item_types = ["", "  - {}", "  -- {}", "  --- {}", "  ---- {}", "  --------- [{}]", "  ----------- [Total: {}]" ]
+    # for item in q_items_s3:
+    #     print(item.bbox.page_no, item_types[item.item_type].format(item.value) , "\t", item.bbox.x0, item.bbox.top)
+
 
     return q_items_s4
 
@@ -390,7 +399,6 @@ def calculate_sub_q_bbox_list(paper_info: QPExamInfo, curr_q_l1:QItem, curr_q_l2
             bbox_start = curr_q_l2
         else:
             bbox_start = curr_q_l3
-        bbox_start = curr_q_l1 if q_l2 == q_l3 == 1 else curr_q_l3
     elif q_l2 > 0:
         bbox_start = curr_q_l1 if q_l2 == 1 else curr_q_l2
     else:
@@ -515,6 +523,15 @@ def build_adv_questions_list(paper_info: QPExamInfo, main_q_list, sub_q_list, ma
     #         # print( q_h.to_printable_question_no( sq.q_id), sq.marks, sq.bbox_list[0].page_no)
     #         for bbox in sq.bbox_list:
     #             print( q_h.to_printable_question_no( sq.q_id), bbox)
+    for i in range (len(questions)-1, -1 , -1):
+        for sub_q in questions[i].sub_questions:
+            is_unique =  sum(sub_q.q_id == sq.q_id for sq in questions[i].sub_questions) == 1
+            if not is_unique:
+                print(questions[i].sub_questions)
+                print ("{} - {} has duplicate parts {}. Ignoring this questions".format(paper_info.exam_id, questions[i].q_no, sub_q.q_id))
+                questions.remove(questions[i])
+                break
+
     for q in questions:
         marks = 0
         for item in q.sub_questions:
