@@ -26,7 +26,8 @@ def generate_mock_exam_solution(mock_exam_id, file_name):
         ms_question_info = []
         for filepath in sorted(question_files):
             filename_with_ext = os.path.basename(filepath)
-            q_id = filename_with_ext[0: filename_with_ext.rindex('_')]
+            q_id = filename_with_ext[filename_with_ext.index('_')+1: filename_with_ext.rindex('_')]
+            q_id = str(question.mock_exam_q_no) + "_" + q_id
             q_id_string =  q_id_helper.to_printable_question_no(q_id)
             ms_question_info.append((q_id_string, filepath))
         questions.append( (question.mock_exam_q_no, ms_question_info))

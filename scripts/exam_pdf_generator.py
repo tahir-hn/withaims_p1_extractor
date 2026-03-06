@@ -407,6 +407,7 @@ def build_ms_question(q: dict, styles) -> list:
 
     # Subsequent images: left column is blank (keeps image right-column alignment)
     for img in imgs:
+        # print(img[0], img[1], img[2])
         flowables.append(KeepTogether([
             make_img_table(img[2], include_num_col=True, num_label=str(img[0]))
         ]))

@@ -35,4 +35,4 @@ print("There are {} exams".format(len(exams_list)))
 
 # mock_exam_db_helper.create_tables()
 
-mock_exam_helper.generate_mock_exam(3, "./data/papers/math_paper_1.pdf")
+mock_exam_helper.generate_mock_exam_solution(4, "./data/papers/math_paper_2_ms.pdf")
