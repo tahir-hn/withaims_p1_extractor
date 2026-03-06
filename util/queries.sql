@@ -1,10 +1,20 @@
 
-insert into valid_exam_questions (exam_id, q_no)
+insert into categorized_questions (exam_id,q_no )
 select exam_id, q_no from qp_questions qq where exam_id like '4024%'
 except
 SELECT distinct sq.exam_id , sq.q_no from qp_sub_questions sq full join ms_items msi
                                                                         on sq.exam_id = msi.exam_id AND sq.q_id  = msi.q_id
 where (sq.marks != msi.marks or sq.q_id is null or msi.q_id is null) and sq.exam_id like '4024%'
+
+
+UPDATE categorized_questions as cq
+SET difficulty_level = 1
+WHERE cq.difficulty_level is null
+
+
+UPDATE categorized_questions as cq
+SET category = 0
+WHERE cq.category is null
 
 ------------------------------------------------
 

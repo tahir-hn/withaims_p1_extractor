@@ -9,7 +9,7 @@ from unicodedata import category
 
 import util.utils
 from scripts import qp_file_reader, files_helper, ms_file_reader, q_id_helper as q_h, validations, db_helper, \
-    ms_db_helper, qp_db_helper, category_db_helper
+    ms_db_helper, qp_db_helper, category_db_helper, mock_exam_db_helper, mock_exam_helper
 
 # files_pattern = "./past_exams/*_P*/*"
 files_pattern = "./data/past_exams/2210_P1/*"
@@ -29,7 +29,10 @@ print("There are {} exams".format(len(exams_list)))
 
 # paper_files.remove("./data/past_exams/5054_P2/5054_P2_17w_1_qp.pdf")
 # paper_files = ["./data/past_exams/4024_P2/4024_P2_21w_2_qp.pdf"]
-util.utils.extract_ms_info(ms_files)
-util.utils.extract_paper_info(paper_files)
-util.utils.export_exam_images(exams_list)
+# util.utils.extract_ms_info(ms_files)
+# util.utils.extract_paper_info(paper_files)
+# util.utils.export_exam_images(exams_list)
 
+# mock_exam_db_helper.create_tables()
+
+mock_exam_helper.generate_mock_exam(4, "math_paper_2.pdf")
