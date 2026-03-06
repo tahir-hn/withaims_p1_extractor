@@ -28,6 +28,8 @@ from reportlab.platypus import (
     HRFlowable, PageBreak, KeepTogether,
 )
 
+from util.backup import save_exam_to_db
+
 # ─────────────────────────────────────────────────────────────
 # PAGE DIMENSIONS  (letter = 612 × 792 pt, same as HTML spec)
 # ─────────────────────────────────────────────────────────────
@@ -47,7 +49,7 @@ Q_CONTENT = Q_R - Q_L      # ~540 pt  — total content width
 # Two-column layout
 #   Col 1: question number label  (15 pt wide)
 #   Col 2: question images        (remainder)
-Q_NUM_W   = 15             # pt — narrow left column for "Q N"
+Q_NUM_W   = 50             # pt — narrow left column for "Q N"
 Q_IMG_W   = Q_CONTENT - Q_NUM_W   # wide right column for images
 IMG_W     = Q_IMG_W        # images fill the image column
 
@@ -118,7 +120,7 @@ def load_exam_data() -> tuple[dict, list[dict]]:
 # COVER PAGE  — drawn entirely on the canvas, pixel-perfect
 # All x / top values come directly from the HTML comments.
 # ─────────────────────────────────────────────────────────────
-def draw_cover(canvas, exam_info):
+def draw_cover(canvas, exam_info, generate_solution):
     """Called via onPage for page 1."""
     canvas.saveState()
 
@@ -160,9 +162,11 @@ def draw_cover(canvas, exam_info):
     txt(102.2, 160.2 + 8.46, "{} - {}".format(exam_info.id, exam_info.paper_name),   10, bold=True)
     txt(437.4, 160.1 + 8.46, "{} hour {} minutes".format(exam_info.duration_minutes//60, exam_info.duration_minutes%60) ,8.46, bold=True)
 
-
-    txt(102, 240 + 15.22, "Exam Date - {}".format(exam_info.exam_date), 15.22, bold=True)
-    txt(102, 280 + 15.22, "Start Time - {}".format(exam_info.start_time), 15.22, bold=True)
+    if generate_solution:
+        txt(200, 240 + 15.22, "Mark Scheme", 30.22, bold=True)
+    else:
+        txt(102, 240 + 15.22, "Exam Date - {}".format(exam_info.exam_date), 15.22, bold=True)
+        txt(102, 280 + 15.22, "Start Time - {}".format(exam_info.start_time), 15.22, bold=True)
     # ── INSTRUCTIONS ──────────────────────────────────────────────────────
     txt(102.2, 340.6 + 8.46, "INSTRUCTIONS", 8.46, bold=True)
     instr_tops = [351.6, 362.6, 373.6, 384.6, 395.5, 406.5, 417.5]
@@ -220,13 +224,13 @@ Q_FRAME_TOP = HDR_RULE + 8      # a little gap below header rule
 Q_FRAME_BOT = FTR_RULE - 4     # a little gap above footer rule
 
 
-def make_page_fns(exam_info):
+def make_page_fns(exam_info, generate_solution):
     paper     = exam_info.paper_name
     code        = exam_info.id
 
     def on_page(canvas, doc):
         if doc.page == 1:
-            draw_cover(canvas, exam_info)
+            draw_cover(canvas, exam_info, generate_solution)
             return
 
         canvas.saveState()
@@ -380,12 +384,43 @@ def build_question(q: dict, styles) -> list:
     return flowables
 
 
+def build_ms_question(q: dict, styles) -> list:
+    # Accept a single path string or a list of paths
+    questions_info_list = q[1]
+    # global Q_NUM_W
+    # Q_NUM_W = 100
+    # Q_IMG_W   = Q_CONTENT - Q_NUM_W   # wide right column for images
+    # IMG_W     = Q_IMG_W
+
+    imgs = []
+    for question_info in questions_info_list:
+        img = image_flowable(question_info[1])
+        if img:
+            imgs.append((question_info[0], question_info[1], img))
+
+    if not imgs:
+        return [Paragraph(
+            f"<i>[No images found for Question {q[0]}]</i>",
+            styles["Normal"]), Spacer(1, 10)]
+
+    flowables = []
+
+    # Subsequent images: left column is blank (keeps image right-column alignment)
+    for img in imgs:
+        flowables.append(KeepTogether([
+            make_img_table(img[2], include_num_col=True, num_label=str(img[0]))
+        ]))
+
+    flowables.append(Spacer(1, 14))
+    return flowables
+
+
 # ─────────────────────────────────────────────────────────────
 # MAIN
 # ─────────────────────────────────────────────────────────────
-def generate_exam_pdf(exam_info,  questions, output_path: str = "mock_exam.pdf"):
+def generate_exam_pdf(exam_info,  questions, output_path, generate_solution):
     styles  = make_styles()
-    on_page = make_page_fns(exam_info)
+    on_page = make_page_fns(exam_info, generate_solution)
 
     doc = BaseDocTemplate(
         output_path,
@@ -410,7 +445,7 @@ def generate_exam_pdf(exam_info,  questions, output_path: str = "mock_exam.pdf")
     # Page 2+: questions
     for q in questions:
         print(f"  Question {q[0]} …")
-        story += build_question(q, styles)
+        story += build_ms_question(q,styles) if generate_solution else build_question(q, styles)
 
     doc.build(story)
     print(f"\n✅  Saved → {output_path}")

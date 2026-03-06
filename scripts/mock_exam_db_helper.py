@@ -57,6 +57,7 @@ class MockExamQuestion(Base):
         )
 
 
+
 # ─────────────────────────────────────────────
 # Table management
 # ─────────────────────────────────────────────
@@ -69,7 +70,6 @@ def clear_tables() -> None:
         session.execute(text("DELETE FROM mock_exam_questions"))
         session.execute(text("DELETE FROM mock_exam"))
         session.commit()
-
 
 def drop_tables() -> None:
     Base.metadata.drop_all(engine)

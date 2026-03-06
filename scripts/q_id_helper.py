@@ -74,13 +74,13 @@ def get_main_question_no_from_str(q_id_str):
 def to_printable_question_no(question_id):
     parts = question_id.split("_")
     if inverted_l2_l4_indices[parts[3]]:
-        return "{}({})({})({})".format(get_q_no_display_str(parts[0]), inverted_l2_l4_indices[parts[1]], inverted_l3_indices[parts[2]], inverted_l2_l4_indices[parts[3]])
+        return "{} ({})({})({})".format(get_q_no_display_str(parts[0]), inverted_l2_l4_indices[parts[1]], inverted_l3_indices[parts[2]], inverted_l2_l4_indices[parts[3]])
 
     if inverted_l3_indices[parts[2]]:
-        return "{}({})({})".format(get_q_no_display_str(parts[0]), inverted_l2_l4_indices[parts[1]], inverted_l3_indices[parts[2]])
+        return "{} ({})({})".format(get_q_no_display_str(parts[0]), inverted_l2_l4_indices[parts[1]], inverted_l3_indices[parts[2]])
 
     if inverted_l2_l4_indices[parts[1]]:
-        return "{}({})".format(get_q_no_display_str(parts[0]), inverted_l2_l4_indices[parts[1]])
+        return "{} ({})".format(get_q_no_display_str(parts[0]), inverted_l2_l4_indices[parts[1]])
 
     return "{}".format(get_q_no_display_str(parts[0]))
 
