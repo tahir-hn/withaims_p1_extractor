@@ -30,6 +30,7 @@ def exam_to_dict(exam) -> dict:
         "duration_minutes": exam.duration_minutes,
         "total_marks":      exam.total_marks,
         "instructions":     exam.instructions,
+        "closed":           exam.closed,
         "questions":        [question_to_dict(q) for q in exam.questions],
     }
 
@@ -40,6 +41,7 @@ def question_to_dict(q) -> dict:
         "past_exam_id":   q.past_exam_id,
         "past_q_no":      q.past_q_no,
         "mock_exam_q_no": q.mock_exam_q_no,
+        "images":         get_question_images( q.past_exam_id, q.past_q_no),
     }
 
 
@@ -83,6 +85,14 @@ def get_all_mock_exams():
 def get_mock_exam(exam_id: int):
     """Return a single mock exam with its questions."""
     exam = crud_get_mock_exam(exam_id)
+    if exam is None:
+        return jsonify({"error": "Mock exam not found"}), 404
+    return jsonify(exam_to_dict(exam)), 200
+
+@app.post("/close-mock-exam/<int:exam_id>")
+def close_mock_exam(exam_id: int):
+    """Return a single mock exam with its questions."""
+    exam = crud_close_mock_exam(exam_id)
     if exam is None:
         return jsonify({"error": "Mock exam not found"}), 404
     return jsonify(exam_to_dict(exam)), 200
@@ -145,7 +155,7 @@ def change_mock_question_no(exam_id: int):
 @app.route("/next_10_questions/<exam_code>/<int:category>", methods=["GET", "POST"])
 def next_10_question(exam_code, category):
     # ALL_MATCH = 0, CLAUDE_CHATGPT = 1, CLAUDE_GEMINI = 2, CHATGPT_GEMINI = 3, NON_MATCH = 4
-    results = category_db_helper.get_next_n_questions(exam_code, category, 100)
+    results = category_db_helper.get_next_n_questions(exam_code, category, 250)
 
     for result in results:
         result["images"] = get_question_images( result["exam_id"], result["q_no"])
@@ -158,7 +168,7 @@ def get_question_images(exam_id, q_no):
     # abs_image_paths = []
     # for image_file in image_files:
     #     abs_image_paths.append(os.path.realpath(image_file))
-    return sorted( image_files)
+    return sorted(image_files)
     # return jsonify(sorted( abs_image_paths))
 
 @app.route("/update_question_category/<exam_id>/<int:q_no>/<int:category>", methods=["POST"])

@@ -67,7 +67,7 @@ def get_next_n_questions(exam_code, category, n):
     select_sql = text(f"""
     SELECT {categorized_q_clm_exam_id}, {categorized_q_clm_q_no}, {categorized_q_clm_category}, {categorized_q_clm_total_marks}
     FROM {categorized_q_table_name}
-    WHERE {categorized_q_clm_exam_id} like :exam_code AND {categorized_q_clm_category} = :category LIMIT :n
+    WHERE {categorized_q_clm_exam_id} like :exam_code AND {categorized_q_clm_category} = :category order by {categorized_q_clm_exam_id} desc LIMIT :n
 """)
 
     result = conn.execute(select_sql, {"exam_code": "{}%".format(exam_code), "category":category, "n": n})

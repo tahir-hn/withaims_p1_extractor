@@ -414,7 +414,24 @@ def calculate_sub_q_bbox_list(paper_info: QPExamInfo, curr_q_l1:QItem, curr_q_l2
             bbox_list.append(BBox( paper_info.margins.x0, paper_info.margins.top,  paper_info.margins.x1, paper_info.margins.bottom, i))
     return bbox_list
 
-def build_questions_list(paper_info: QPExamInfo, main_q_list):
+def trim_bbox(bbox: BBox, pdf_obj):
+    pdf_pages = [p for p in pdf_obj.pages if p.page_number == bbox.page_no]
+    pdf_page = pdf_pages[0]
+
+    new_bottom = bbox.bottom - 10
+    while new_bottom > bbox.top:
+        cropped_page = pdf_page.crop([bbox.x0, new_bottom, bbox.x1, bbox.bottom])
+        bbox_text = cropped_page.extract_text()
+        if len(bbox_text.strip()) == 0 and len(cropped_page.lines) == 0 and len(cropped_page.rects) == 0  and len(cropped_page.images) == 0 and len(cropped_page.curves) == 0 :
+            bbox = BBox(bbox.x0, bbox.top, bbox.x1, new_bottom, bbox.page_no)
+            new_bottom = new_bottom - 10
+        else:
+            break
+
+    return bbox
+
+
+def build_questions_list(paper_info: QPExamInfo, main_q_list, pdf_obj):
     # item_types = ["", "  - {}", "  -- {}", "  --- {}", "  ---- {}", "  --------- [{}]", "  ----------- [Total: {}]" ]
     # for item in main_q_list:
     #     print(item.bbox.page_no, item_types[item.item_type].format(item.value) )
@@ -428,15 +445,22 @@ def build_questions_list(paper_info: QPExamInfo, main_q_list):
         curr_question = QPQuestion(curr_main_q.value)
         q_id = q_h.to_question_id_str(curr_main_q.value, 0, 0, 0)
         if next_main_q is None:
-            bbox = BBox(curr_main_q.bbox.x0, curr_main_q.bbox.top, paper_info.margins.x1, paper_info.margins.bottom, curr_main_q.bbox.page_no)
+            bbox = BBox(curr_main_q.bbox.x0, curr_main_q.bbox.top, paper_info.margins.x1, paper_info.margins.bottom - 10, curr_main_q.bbox.page_no)
+            bbox = trim_bbox(bbox, pdf_obj)
             curr_question.sub_questions.append(QPSubQuestion(q_id, individual_question_marks, [bbox]))
         elif curr_main_q.bbox.page_no == next_main_q.bbox.page_no:
-            bbox = BBox(curr_main_q.bbox.x0, curr_main_q.bbox.top, paper_info.margins.x1, paper_info.margins.bottom, curr_main_q.bbox.page_no)
+            bbox = BBox(curr_main_q.bbox.x0, curr_main_q.bbox.top, paper_info.margins.x1, next_main_q.bbox.top - 10, curr_main_q.bbox.page_no)
+            bbox = trim_bbox(bbox, pdf_obj)
             curr_question.sub_questions.append(QPSubQuestion(q_id, individual_question_marks, [bbox]))
         elif curr_main_q.bbox.page_no + 1 == next_main_q.bbox.page_no:
-            bbox = BBox(curr_main_q.bbox.x0, curr_main_q.bbox.top, paper_info.margins.x1, paper_info.margins.bottom, curr_main_q.bbox.page_no)
-            bbox2 = BBox(paper_info.margins.x0, paper_info.margins.top, next_main_q.bbox.x0, next_main_q.bbox.top, next_main_q.bbox.page_no)
-            curr_question.sub_questions.append(QPSubQuestion(q_id, individual_question_marks, [bbox, bbox2]))
+            bbox = BBox(curr_main_q.bbox.x0, curr_main_q.bbox.top, paper_info.margins.x1, paper_info.margins.bottom - 10, curr_main_q.bbox.page_no)
+            bbox2 = BBox(paper_info.margins.x0, paper_info.margins.top, paper_info.margins.x1, next_main_q.bbox.top - 10, next_main_q.bbox.page_no)
+            bbox = trim_bbox(bbox, pdf_obj)
+            bbox_list = [bbox]
+            if abs(bbox2.bottom - bbox2.top) > 60:
+                bbox2 = trim_bbox(bbox2, pdf_obj)
+                bbox_list.append(bbox2)
+            curr_question.sub_questions.append(QPSubQuestion(q_id, individual_question_marks, bbox_list))
         # elif curr_main_q.bbox.page_no + 3 == next_main_q.bbox.page_no:
         #     bbox = BBox(curr_main_q.bbox.x0, curr_main_q.bbox.top, paper_info.margins.x1, paper_info.margins.bottom, curr_main_q.bbox.page_no)
         #     bbox1 = BBox(paper_info.margins.x0, paper_info.margins.top, paper_info.margins.x1, paper_info.margins.bottom, curr_main_q.bbox.page_no + 1)
@@ -552,7 +576,7 @@ def get_exam_paper_info(filepath, ms_info:MSExamInfo):
             marks_list =  extract_marks_info(paper_info, exam_pages)
             questions_list = build_adv_questions_list(paper_info, main_q_list, sub_q_list, marks_list)
         else:
-            questions_list = build_questions_list(paper_info, main_q_list)
+            questions_list = build_questions_list(paper_info, main_q_list, pdf_obj)
 
         questions_list = sorted(questions_list, key=attrgetter('q_no'))
         paper_info.total_marks = 0

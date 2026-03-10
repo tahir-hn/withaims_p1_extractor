@@ -29,6 +29,7 @@ class MockExam(Base):
     duration_minutes = Column(Integer,      nullable=False)
     total_marks      = Column(Integer,      nullable=False)
     instructions     = Column(Text,         nullable=True)
+    closed           = Column(Integer,      nullable=False)
 
     questions = relationship(
         "MockExamQuestion",
@@ -130,6 +131,20 @@ def crud_get_mock_exam(exam_id: int) -> Optional[MockExam]:
         _ = exam.questions  # eager load
         session.expunge_all()
         return exam
+
+def crud_close_mock_exam(exam_id: int) -> Optional[MockExam]:
+    with Session(engine) as session:
+        exam = session.get(MockExam, exam_id)
+        if exam is None:
+            return None
+
+        exam.closed = 1
+        session.commit()
+        session.refresh(exam)
+        _ = exam.questions  # eager load before session closes
+        session.expunge_all()
+    return exam
+
 
 
 # ─────────────────────────────────────────────

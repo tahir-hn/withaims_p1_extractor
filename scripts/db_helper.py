@@ -16,7 +16,7 @@ bbox_clm_bottom = "bottom"
 bbox_clm_page_no = "page_no"
 
 
-valid_eq_table_name = "valid_exam_questions"
+valid_eq_table_name = "categorized_questions"
 valid_eq_clm_exam_id = 'exam_id'
 valid_eq_clm_q_no = 'q_no'
 

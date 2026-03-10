@@ -7,7 +7,7 @@ import traceback
 from unicodedata import category
 
 from scripts import qp_file_reader, files_helper, ms_file_reader, q_id_helper as q_h, validations, db_helper, \
-    ms_db_helper, qp_db_helper, category_db_helper
+    ms_db_helper, qp_db_helper, category_db_helper, mock_exam_helper
 
 
 def export_exam_images(exams_list):
@@ -51,8 +51,11 @@ def extract_exam_texts(exams_list):
 
             questions_list = db_helper.get_valid_exam_questions(exam_id)
             result = qp_file_reader.extract_exam_questions_text(exam_id, questions_list, exam[0], exam_folder_path)
-            for r in result:
-                json_data.append({"id1": r[0], "id2": r[1], "question": r[2]})
+            if( result != None):
+                for r in result:
+                    json_data.append({"id1": r[0], "id2": r[1], "question": r[2]})
+            else:
+                print(exam_id, exam[0], questions_list)
         except Exception as e:
             print(e)
             traceback.print_exc()
@@ -62,15 +65,14 @@ def extract_exam_texts(exams_list):
 
 
 def update_ai_categories():
-    ai_categories_file = "./data/ai_categories.json"
+    ai_categories_file = "./data/physics_categories.json"
 
     with open(ai_categories_file, 'r') as data_file:
         json_data = data_file.read()
         data = json.loads(json_data)
 
         for row in data:
-            category_db_helper.update_ai_categories_info(row["exam_id"], row["q_no"], row["calude_cat"],
-                                                         row["chatgpt_cat"], row["gemini_cat"])
+            category_db_helper.update_question_category(row["exam_id"], row["q_no"], row["category"])
 
 
 def extract_paper_info(paper_files):
@@ -95,6 +97,13 @@ def extract_ms_info(ms_files):
         except Exception as e:
             print(ms_file, e)
             traceback.print_exc()
+
+
+def generate_mock_exam_files(ids):
+    export_path = "./data/papers/"
+    for mock_exam_id in ids:
+        mock_exam_helper.generate_mock_exam(mock_exam_id, export_path + "{}_qp.pdf".format(mock_exam_id))
+        mock_exam_helper.generate_mock_exam_solution(mock_exam_id, export_path + "{}_ms.pdf".format(mock_exam_id))
 
         # bad_occurred = False
         # for p_q in paper_info.questions_list:
