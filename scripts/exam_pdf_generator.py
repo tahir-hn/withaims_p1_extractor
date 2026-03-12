@@ -15,11 +15,13 @@ Usage
 """
 
 import io
+from pathlib import Path
+
 from PIL import Image as PILImage
 
 from reportlab.lib.pagesizes import letter   # 612 × 792 pt — matches HTML
 from reportlab.lib.units import cm
-from reportlab.lib import colors
+from reportlab.lib import colors, styles
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER
 from reportlab.platypus import (
@@ -395,8 +397,20 @@ def build_ms_question(q: dict, styles) -> list:
     imgs = []
     for question_info in questions_info_list:
         img = image_flowable(question_info[1])
+        elements = [img]
+        if questions_info_list[-1][0] == question_info[0]:
+            path = Path(question_info[1])
+            caption_style = styles["Normal"].clone("caption")
+            caption_style.fontSize = 9
+            caption_style.textColor = colors.grey
+            caption_style.alignment = 2  # 2 = right align
+            exam_id = path.parents[1].name
+            year = "20{}".format(exam_id[5:7])
+            session = "Summer" if exam_id[7] == 1 else "Winter"
+            caption = Paragraph("<i>Paper {} - Q {}: {} {} Variant {}</i>".format( exam_id[4] ,path.parents[0].name, year, session, exam_id[8]), caption_style)
+            elements.append(caption)
         if img:
-            imgs.append((question_info[0], question_info[1], img))
+            imgs.append((question_info[0], question_info[1], elements))
 
     if not imgs:
         return [Paragraph(
